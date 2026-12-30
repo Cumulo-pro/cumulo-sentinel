@@ -2,22 +2,63 @@
 
 <img src="assets/banner.png" alt="Cumulo Sentinel: blockchain infrastructure intelligence, by Cumulo. The operator asks if everything is fine and Sentinel confirms that validators are signing, RPC nodes are synced and no alerts are firing" width="100%">
 
+![Version](https://img.shields.io/badge/version-1.1.9-FFA500?labelColor=321A0C)
 ![Protocol](https://img.shields.io/badge/protocol-MCP-FFA500?labelColor=321A0C)
 ![Sources](https://img.shields.io/badge/sources-Prometheus%20%2B%20Grafana-606C37?labelColor=321A0C)
 ![Access](https://img.shields.io/badge/access-read--only-606C37?labelColor=321A0C)
 ![Status](https://img.shields.io/badge/status-in%20production-A86A24?labelColor=321A0C)
 
-**[What it answers](#-what-it-answers)** &nbsp;·&nbsp; **[Example conversations](docs/examples.md)** &nbsp;·&nbsp; **[Security model](docs/security.md)** &nbsp;·&nbsp; **[Limitations](#%EF%B8%8F-limitations)**
+**[What it answers](#-what-it-answers)** &nbsp;·&nbsp; **[Example conversations](docs/examples.md)** &nbsp;·&nbsp; **[Security model](docs/security.md)** &nbsp;·&nbsp; **[Limitations](#%EF%B8%8F-limitations)** &nbsp;·&nbsp; **[Revision history](#-revision-history)**
 
 </div>
 
 **Blockchain infrastructure intelligence.** One way to monitor very different architectures, and to ask how they are doing.
 
-Cumulo Sentinel is an MCP server, designed and built by Cumulo, that gives an AI assistant secure, read-only access to the monitoring of our validators, RPC nodes, IBC relayer, signers and servers. It runs in production on our own infrastructure.
+Cumulo Sentinel is an MCP server, designed and built by Cumulo, that gives an AI assistant secure, read-only access to the monitoring of our validators, RPC nodes, bridges, IBC relayer, signers and servers. It runs in production on our own infrastructure.
 
 It is not a chatbot placed on top of a dashboard. Sentinel understands what a healthy node looks like in each architecture, joins data from several sources before the assistant sees it, and says "unknown" when a measurement is missing.
 
 > This repository documents what Sentinel does and the principles behind it. The source code is private.
+
+---
+
+## 🕓 Revision history
+
+| Version | Date | In short |
+|---|---|---|
+| **1.1.9** (current) | 30 December 2026 | More architectures with their own criteria, and checks for software that publishes little |
+| **1.1** | 26 December 2026 | Four states with their reason, visible coverage and first public documentation |
+
+<details open>
+<summary><b>1.1.9</b>: more architectures, fewer blind spots</summary>
+
+Covers everything added since 1.1.
+
+➕ **Added**
+- Validators that produce blocks by lottery: committee, keys, and blocks produced against blocks expected.
+- Data availability bridges: whether they keep storing new blocks.
+- Synchronization, signing and missed blocks on chains whose software does not publish them.
+- Synchronization and peers on confirmation layers for rollups.
+- Early notice of a protocol change that a node does not support yet, where its software announces it.
+- Empty relayer accounts are reported on every network.
+
+🔼 **Improved**
+- Coverage separates what is not checked from what does not apply to a node.
+- A validator outside the active set on purpose is not reported as a gap in signing.
+- A small clock adjustment is no longer taken for a server restart.
+
+</details>
+
+<details>
+<summary><b>1.1</b>: states with their reason</summary>
+
+➕ **Added**
+- Four health states with their reason: healthy, degraded, critical and unknown.
+- Severity that depends on the role of each node.
+- Visible coverage: what is checked and what is not.
+- Relayers and distributed signers with their own state.
+
+</details>
 
 ---
 
@@ -29,16 +70,18 @@ Cumulo runs networks with very different architectures, and the services around 
 |---|---|
 | BFT chains with validator signatures | sign blocks |
 | Proof of stake with a separate finality vote | vote on finality and keep up with it |
+| Proof of stake with block production by lottery | belong to the committee with the right keys, and produce about the blocks it is expected to |
 | Zero-knowledge rollups with staking | attest on time |
-| Confirmation layers for rollups | vote in consensus |
-| Chains that publish few metrics | keep receiving blocks and keep their peers |
+| Confirmation layers for rollups | vote in consensus and follow the latest decided block |
+| Chains that publish few metrics | sign and stay synced, which is asked to the node itself |
+| Data availability bridges | keep storing new blocks |
 | RPC, archive and snapshot nodes | stay synced with the network |
 | IBC relayers | deliver packets, and have funds to pay for them |
 | Distributed signers | have enough co-signers available |
 
 Without a common layer, every architecture means another dashboard, other metric names and another set of habits. Sentinel makes the monitoring homogeneous: **the same questions, the same vocabulary and the same criteria for the whole infrastructure**.
 
-Whatever the architecture, every monitored node, relayer and group of signers ends in one of four states:
+Whatever the architecture, every monitored node, bridge, relayer and group of signers ends in one of four states:
 
 | State | Meaning |
 |---|---|
@@ -74,8 +117,8 @@ What this brings to our daily operation:
 
 | Area | Questions it can answer |
 |---|---|
-| **Consensus** | Are all validators signing or voting? How many blocks were missed in the last day? Did any attestation fail? |
-| **Synchronization** | Is any node behind, stuck or without peers? |
+| **Consensus** | Are all validators signing or voting? Is any out of the active set? How many blocks were missed, or produced against those expected? Did any attestation fail? |
+| **Synchronization** | Is any node behind, stuck or without peers? Are the bridges keeping up? |
 | **Relayers and signers** | Is the IBC relayer sending, are packets waiting, and does it have funds? Do the signers have enough co-signers? |
 | **Disk by node** | How much does each node use, how much has it grown, and which disks are on course to fill up? |
 | **Servers** | Which servers are short of CPU, memory or disk? Has any restarted? Is a service not running? |
@@ -90,9 +133,9 @@ A short example, with fictional data:
 >
 > **Assistant:** Eleven of the twelve validators are healthy. `validator-c` is **critical**: it answers and is synced, but it is not signing. Its backup on `server-07` is healthy.
 >
-> I cannot confirm the state of `bridge-a`: it publishes no metrics, so I only know its disk use. Data from 09:42 UTC.
+> I cannot confirm the state of `node-f`: it publishes no metrics, so I only know its disk use. Data from 09:42 UTC.
 
-More in **[Example conversations](docs/examples.md)**: a morning report, a node that falls behind, data that is missing, a request that Sentinel cannot carry out and a problem that spreads through a server.
+More in **[Example conversations](docs/examples.md)**: a morning report, a node that falls behind, data that is missing, a request that Sentinel cannot carry out, a problem that spreads through a server and a validator that produces few blocks by design.
 
 ---
 
@@ -120,7 +163,11 @@ The assistant never connects to a server, to a node, or directly to Prometheus o
 
 **Severity depends on the role.** The same symptom does not weigh the same everywhere. A validator that stops is critical. An RPC node or a backup that stops is degraded, because signing continues.
 
-**Healthy says how much was checked.** Each node shows its coverage: what is watched and what its software does not publish. A node with gaps never looks the same as one without them.
+**Healthy says how much was checked.** Each node shows its coverage: what is watched, what is not, and what does not apply to it. A node with gaps never looks the same as one without them.
+
+**If the software does not say it, we ask the node.** Some nodes do not publish whether they sign or stay synced, or send their metrics only to their own network. A small check on the server asks the node, with read access only, and leaves the answer in Prometheus. The way the node runs does not change.
+
+**Being listed is not the same as working.** Where blocks are assigned by lottery, a validator can belong to the committee and still produce nothing. Sentinel compares what it produced with what was expected, over a period long enough for chance not to decide.
 
 **Facts and hypotheses are kept apart.** The assistant is instructed to present figures as facts, to call any cause a hypothesis, and to say what would confirm it.
 
@@ -165,7 +212,7 @@ Automated tests cover the sign-in, the monitoring logic and the privacy of the a
 
 - every function is read-only and hides addresses;
 - a reused or copied session credential is refused;
-- each criterion gives the expected state, and a missing signal gives unknown;
+- each criterion gives the expected state, and a missing or old signal gives unknown;
 - guessing passwords is blocked, also when attempts run in parallel or come from many addresses;
 - revoking a person takes effect at once and only on that person;
 - a failed data source is reported as an error, never as an empty answer.
@@ -187,7 +234,7 @@ Automated tests cover the sign-in, the monitoring logic and the privacy of the a
 
 | Document | Content |
 |---|---|
-| [Example conversations](docs/examples.md) | Six realistic conversations with fictional data |
+| [Example conversations](docs/examples.md) | Seven realistic conversations with fictional data |
 | [Security model](docs/security.md) | Principles, controls and what they do not cover |
 
 ---

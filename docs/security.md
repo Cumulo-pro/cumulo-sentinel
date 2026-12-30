@@ -21,6 +21,13 @@ Sentinel only sends read requests, to a fixed set of destinations in Prometheus 
 
 This does not depend on instructions given to the assistant. The capability does not exist in the server.
 
+## Checks on the nodes
+
+Some nodes do not publish everything we need to know. On their servers, a small check asks the node and leaves the result in Prometheus, where Sentinel reads it like any other metric.
+
+- Sentinel does not connect to those nodes, and cannot start or change a check.
+- When a node asks for a permission, the check uses one that can only read. It stays on that server, and neither Sentinel nor the assistant receives it.
+
 ## Identity
 
 - Accounts are personal and by invitation. Nobody can register alone, and invitations expire and work once.

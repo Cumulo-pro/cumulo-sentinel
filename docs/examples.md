@@ -53,9 +53,9 @@ The assistant combines the state of the node, its history and its server, and se
 >
 > **Assistant:** I cannot say that. Grafana did not answer, so the state of its alerts is unknown. Prometheus did answer: all the nodes that publish metrics are healthy.
 >
-> `validator-d` is healthy only in part. Its software does not publish whether it is signing, so that is not checked.
+> `bridge-a` is healthy, with partial coverage: it keeps storing new blocks, but its peers are not checked.
 >
-> `bridge-a` publishes no metrics. I know that it uses 210 GB of disk, but not whether it is working.
+> `node-f` publishes no metrics. I know that it uses 210 GB of disk, but not whether it is working.
 
 A missing answer is not good news, and Sentinel does not present it as such.
 
@@ -92,3 +92,22 @@ A missing answer is not good news, and Sentinel does not present it as such.
 > **Assistant:** Not yet. In the last hour `archive-b` went from 2,100 to 2,600 blocks behind, and `rpc-d` from 640 to 890.
 
 Nodes, server, alerts and history come together in one answer. Sentinel does not keep a record of incidents: the assistant rebuilds the sequence from the metrics and the alerts each time.
+
+## 7. A validator that produces few blocks
+
+> **Operator:** validator-g has produced only four blocks in days. Is something wrong?
+>
+> **Assistant:** Nothing points to a problem. `validator-g` is healthy. Data from 16:05 UTC.
+>
+> | Check | Result |
+> |---|---|
+> | Committee | Member, with the right keys |
+> | Blocks in the last 5 days | 4 produced, about 5 expected |
+> | Synchronization | Synced, last block 6 seconds old |
+> | Peers | 12 |
+>
+> This network assigns blocks by lottery, in proportion to the stake. With its current stake, about one block a day is normal, and some days will have none.
+>
+> **What would be a warning:** no blocks at all over a period in which several were expected. In that case Sentinel would show it as critical, even with the node synced and in the committee.
+
+The same figure can be normal in one network and a failure in another. That is why each architecture has its own criteria.
